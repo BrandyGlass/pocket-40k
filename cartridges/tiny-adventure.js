@@ -16,7 +16,7 @@ if(mode!=='play')return;
 time+=dt;inv=Math.max(0,inv-dt);
 let d=!!k.right-!!k.left;if(d)face=d;
 let target=d*(k.b?150:92);vx+=(target-vx)*Math.min(1,dt*13);
-if(p.a&&on){vy=-238;on=false;tone(520,.07)}
+if(p.a&&on){vy=-330;on=false;tone(520,.07)}
 let old=y+16;x=Math.max(0,Math.min(end-12,x+vx*dt));vy+=620*dt;y+=vy*dt;on=false;
 if(vy>=0)for(const [a,b,w] of blocks)if(x+12>a&&x<a+w&&old<=b+.1&&y+16>=b){y=b-16;vy=0;on=true;break}
 if(y>190){inv=0;hurt();return}
