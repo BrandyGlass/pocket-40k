@@ -1,7 +1,7 @@
 export function create({ctx:g,keys:k,pressed:p,tone,save,load,status}){
 const W=320,H=180,end=2400;
 const ground=[[0,320],[365,650],[700,990],[1050,1390],[1450,1770],[1830,2400]].map(([a,b])=>[a,152,b-a,28]);
-const ledges=[[180,112,76,10],[410,104,76,10],[550,96,65,10],[750,110,80,10],[900,96,65,10],[1130,106,90,10],[1290,96,65,10],[1510,110,80,10],[1660,96,65,10],[1900,110,80,10],[2060,96,90,10]];
+const ledges=[[180,112,76,10],[410,104,76,10],[550,76,65,10],[750,110,80,10],[900,80,65,10],[1130,106,90,10],[1290,78,65,10],[1510,110,80,10],[1660,78,65,10],[1900,110,80,10],[2060,82,90,10]];
 const blocks=[...ground,...ledges];
 let x,y,vx,vy,on,face,cam,coins,enemies,score,lives,mode='title',inv=0,time=0,best=Number(load()?.best)||0;
 function reset(){x=30;y=130;vx=vy=0;on=false;face=1;cam=0;score=0;lives=3;inv=0;time=0;coins=ledges.flatMap(([a,b,w])=>[.25,.5,.75].map(t=>({x:a+w*t,y:b-12,got:false})));enemies=[240,490,810,1190,1600,1990,2210].map(x=>({x,home:x,d:1,dead:false}));}
