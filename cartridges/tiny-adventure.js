@@ -2,7 +2,7 @@ export function create({ctx:g,keys:k,pressed:p,tone,save,load,status}){
 const W=320,H=180,levels=[
 ['GREENFIELD',2400,[[0,320],[365,650],[700,990],[1050,1390],[1450,1770],[1830,2400]],[[180,112,76],[410,104,76],[550,76,65],[750,110,80],[900,80,65],[1130,106,90],[1290,78,65],[1510,110,80],[1660,78,65],[1900,110,80],[2060,82,90]],[[580,24],[1350,24],[2130,30]],[1080,1860],[240,490,810,1190,1600,1990,2210],['#b9cfab','#a2b995','#89a581','#465c40','#71894c','#60744b','#d9e4c7']],
 ['CRYSTAL CAVE',2000,[[0,280],[335,610],[670,960],[1020,1290],[1350,1610],[1670,2000]],[[120,108,80],[210,78,58],[380,104,78],[520,78,62],[740,112,78],[870,82,64],[1110,103,95],[1390,110,76],[1500,80,64],[1740,100,100]],[[450,36],[900,24],[1200,36],[1550,30],[1890,24]],[1050,1700],[208,550,800,1140,1460,1810],['#374459','#465470','#586c82','#283344','#88b7c1','#43596c','#cddde0']],
-['EMBER KEEP',2080,[[0,300],[355,640],[700,980],[1040,1320],[1380,2080]],[[140,104,84],[395,112,80],[535,80,64],[760,105,82],[900,78,65],[1110,100,76],[1250,82,60],[1460,105,90],[1600,79,65]],[[258,24],[560,30],[932,24],[1220,30],[1530,36]],[1060],[220,480,850,1170,1590],['#c99d85','#b77e72','#a56860','#663e43','#d0a36f','#8e5d54','#f0d5ae']]
+['EMBER KEEP',2080,[[0,320],[355,640],[700,980],[1040,1320],[1380,2080]],[[140,104,84],[395,112,80],[535,80,64],[760,105,82],[900,78,65],[1110,100,76],[1250,82,60],[1460,105,90],[1600,79,65]],[[560,30],[932,24],[1220,30],[1530,36]],[380,1060],[180,480,850,1170,1590],['#c99d85','#b77e72','#a56860','#663e43','#d0a36f','#8e5d54','#f0d5ae']]
 ];
 let stage,end,blocks,spikes,flags,pal,x,y,vx,vy,on,face,cam,coins,enemies,score=0,lives=3,mode='title',inv,time,checkpoint,buffer,coyote,boss,shots,total=0,record=load()||{},best=Number(record.best3)||0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),controls='A:ジャンプ B:ダッシュ START:一時停止';
@@ -88,7 +88,7 @@ if(boss&&boss.hp){let a=boss.x-cam,open=boss.t>=1.35,col=boss.flash?'#eee':open?
 for(const s of shots){rect(s.x-cam-4,144,8,8,'#b9403c');rect(s.x-cam-2,146,4,4,'#ffca75')}
 if(!inv||Math.floor(inv*12)%2){let a=x-cam,f=on&&Math.abs(vx)>8?Math.floor(time*12)%2*3:0;rect(a+2,y,8,5,'#694b36');rect(a+3,y+4,7,5,'#e7c69a');rect(a+2,y+9,9,5,'#345f69');rect(a+2,y+14-f,4,2+f,'#34433b');rect(a+8,y+11+f,4,5-f,'#34433b');rect(a+(face>0?8:3),y+5,2,2,'#263e32')}
 rect(0,0,W,20,hud);text((stage+1)+'/3 S '+score+' L '+lives+' C '+coins.filter(c=>c.got).length+'/'+coins.length,6,14);rect(262,8,50,4,'#93a58a');rect(262,8,50*x/end,4,'#34433b');
-if(mode!=='play'){rect(20,38,280,111,hud);rect(20,38,280,3,soil);let title={title:'TINY ADVENTURE',pause:'PAUSE',over:'GAME OVER',next:'STAGE CLEAR!',win:'ALL CLEAR!'}[mode];text(title,36,64,20);text(mode==='title'?'3 STAGES / v1.0':mode==='win'?'COINS '+total+'/90':levels[stage][0],36,82);text('BEST '+best+'  SCORE '+score,36,99);text(mode==='pause'?'START: RESUME':mode==='next'?'A / START: NEXT':'A / START: PLAY',36,120,12);text('SELECT: TITLE',36,137,10)}
+if(mode!=='play'){rect(20,38,280,111,hud);rect(20,38,280,3,soil);let title={title:'TINY ADVENTURE',pause:'PAUSE',over:'GAME OVER',next:'STAGE CLEAR!',win:'ALL CLEAR!'}[mode];text(title,36,64,20);text(mode==='title'?'3 STAGES / v1.0.1':mode==='win'?'COINS '+total+'/90':levels[stage][0],36,82);text('BEST '+best+'  SCORE '+score,36,99);text(mode==='pause'?'START: RESUME':mode==='next'?'A / START: NEXT':'A / START: PLAY',36,120,12);text('SELECT: TITLE',36,137,10)}
 }
 enter(0);return {update,draw};
 }
