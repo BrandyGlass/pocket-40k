@@ -1,11 +1,11 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';
 let code=fs.readFileSync('cartridges/oji-market.js','utf8');
-let source=code.replace('return {update,draw}', 'return {update,draw,state:()=>structuredClone({page,cur,idx,dig,num,o,data,plans,ty,c,meta,history,rec,res,amount,ad,memo,study,marks,group,finish}),model,tickets,research,markedLists,seedConfig,markStats}');
+let source=code.replace('return {update,draw}', 'return {update,draw,state:()=>structuredClone({page,cur,idx,dig,num,o,data,plans,ty,c,meta,history,rec,res,amount,ad,memo,study,marks,group,finish}),model,tickets,research,markedLists,seedConfig,markStats,construction}');
 const {create}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 let store=null,fail=false,k={},p={},g;
 let ctx={fillRect(){},fillText(){},measureText:s=>({width:s.length*11})};
 function boot(){g=create({ctx,keys:k,pressed:p,tone(){},load:()=>structuredClone(store),save:v=>{if(fail)return false;store=structuredClone(v);return true}})}
-boot();let {model,tickets,research,markedLists,seedConfig,markStats}=g;
+boot();let {model,tickets,research,markedLists,seedConfig,markStats,construction}=g;
 const approx=(a,b)=>assert(Math.abs(a-b)<1e-10);
 for(let n=3;n<=18;n++){
  let o=Array.from({length:n},(_,i)=>10+(i*17)%77),{h,rank,M}=model(o);
@@ -64,3 +64,23 @@ assert.equal(markStats(store.history,-1).done,0);
 let old={...baseRecord,rd:{v:1,id:4,auto:[0,1,2]},f:[1,0,2]},newer={...old,rd:{...old.rd,id:5,auto:[1,0,2]}};
 assert.equal(markStats([newer,old],-1).done,1);assert.equal(markStats([newer,old],4).done,1);assert.equal(markStats([newer,old],5).done,0);
 console.log('PASS legacy record compatibility and duplicate race handling');
+function suggest(o,ty,mutate){let d=model(o),s=research(o,d.rank),m=s.auto.slice();if(mutate)mutate(m);return construction(o,d.rank,d.gap,m,s.auto,ty)}
+assert.deepEqual(suggest([15,35,50,70,95,400],1),{mode:3,axis:1,others:30});
+assert.equal(suggest([15,35,50,70,95,400],2).axis,1);
+let second=[20,25,60,90,120,400];
+assert.deepEqual(suggest(second,1),{mode:3,axis:2,others:29});
+assert.deepEqual(suggest(second,2),{mode:4,axis:3,others:28});
+assert.deepEqual(suggest([20,25,30,70,90,400],1),{mode:2,axis:0,others:7});
+assert.equal(suggest([10,31,40,50,60,70,80,90,100,400],1).mode,-1);
+assert.equal(suggest([20,30,40,50,60,70,80],1,m=>{m[1]=1;m[2]=2;m[3]=3}).mode,-1);
+assert.equal(suggest(second,2,m=>{m.fill(0);m[0]=1;m[1]=2}).mode,-1);
+assert.equal(suggest([20,25,30,70,90,400],1,m=>{m[0]=0}).mode,-1);
+console.log('PASS flow, second favorite axis, two axes, BOX, evidence conflict, hold and insufficient marks');
+store=null;boot();tap('a');tap('up');tap('a'); // 2.0
+tap('up');tap('right');tap('up',5);tap('a'); // 2.5
+tap('up',5);tap('a'); // 6.0
+tap('up',8);tap('a'); // 9.0
+tap('up');tap('left');tap('up');tap('a'); // 12.0
+assert.deepEqual(st().o,[20,25,60,90,120]);tap('start');page('marks');assert.equal(st().data.ca[1].axis,2);tap('start');tap('down',2);tap('a');page('config');tap('select');assert.equal(st().c[0],3);assert.equal(st().c[3],2);assert.equal(st().c[4],29);tap('a',2);page('pick');tap('start');page('config');tap('a',2);page('review');tap('a');page('menu');assert.equal(st().plans[1].b.length,4);
+tap('down');tap('a');page('config');tap('select');assert.equal(st().c[0],4);assert.equal(st().c[3],3);assert.equal(st().c[4],28);tap('left');assert.equal(st().c[0],3); // manual override remains available
+console.log('PASS controller suggestion application, alternate axes and manual override');
