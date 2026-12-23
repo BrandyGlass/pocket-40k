@@ -49,6 +49,24 @@ let all=marks.reduce((s,v,i)=>s|(v?1<<i:0),0);
 let weight=m=>marks.reduce((s,v,i)=>s+((m&(1<<i))?5-v:0),0);
 return M.map(list=>list.filter(([m])=>(m&~all)===0).sort((a,b)=>weight(b[0])-weight(a[0])||b[1]-a[1]))
 }
+// Structure proposal v1: heuristic only, not a measured edge. Same 1.8 gap as model.
+function construction(o,rank,gap,marks,auto,ty){
+let horses=rank.map(([i])=>i),chosen=horses.filter(i=>marks[i]),mask=a=>a.reduce((s,i)=>s|1<<i,0),need=ty===2?3:2;
+let no={mode:-1,axis:0,others:0};
+if(!auto.some(Boolean)||chosen.length<need)return no;
+let all=mask(chosen),flow=a=>({mode:a.length===2?4:3,axis:mask(a),others:all&~mask(a)}),box=a=>({mode:2,axis:0,others:mask(a)});
+if(gap===1)return marks[horses[0]]?flow([horses[0]]):no;
+if(gap===2){
+ let top=horses.slice(0,2);if(!top.every(i=>marks[i]))return no;
+ if(ty===2)return flow(top);
+ let center=top.find(i=>marks[i]===1);
+ return center===undefined?box(top):flow([center])
+}
+if(gap>=3&&gap<=5&&horses.slice(0,gap).every(i=>marks[i]))return box(horses.slice(0,gap));
+let lo=o[chosen[0]],hi=o[chosen[chosen.length-1]];
+if(chosen.length>=3&&hi/lo<1.8)return box(chosen);
+return no
+}
 function seedConfig(c,rank,marks){
 let horses=rank.map(([i])=>i).filter(i=>marks[i]).sort((a,b)=>marks[a]-marks[b]),n=c[0]>=3?c[0]-2:0;
 c[3]=c[4]=0;c[5]=[];
@@ -65,6 +83,7 @@ for(let r of [...history].reverse()){
 }
 return {done,num,hit,base,cover,cn}
 }
+const adviceText=a=>a.mode<0?'買わないほうがいいかも':a.mode===2?'BOX候補 '+cnt(a.others)+'頭':(a.mode===4?'2頭軸候補 ':'流し候補 軸 ')+fmt(a.axis)+'番';
 const types=['馬連','ワイド','3連複'],modes=['印内上位','個別選択','ボックス','1頭軸流し','2頭軸流し'],venues='札幌 函館 福島 新潟 東京 中山 中京 京都 阪神 小倉'.split(' '),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),day=d=>{let t=new Date;t.setDate(t.getDate()+d);return [t.getFullYear(),t.getMonth()+1,t.getDate()].map((a,i)=>i?('0'+a).slice(-2):a).join('/')},yen=v=>v.toLocaleString('ja-JP'),bit=i=>1<<i,has=(m,i)=>!!(m&bit(i)),fmt=m=>Array.from({length:18},(_,i)=>i).filter(i=>has(m,i)).map(i=>i+1).join('-'),cnt=m=>{let n=0;while(m){m&=m-1;n++}return n},digits=(v,n)=>String(v).padStart(n,'0'),odd=v=>v===0?'取消':v==null?'--':(v/10).toFixed(1);
 function tickets(list,c){
 let [mode,num,amount,axis,others,manual]=c;
@@ -92,10 +111,12 @@ function analyze(){if(dirty&&!commit())return;let a=Array.from({length:o.length}
 if(!Array.isArray(history))history=[];
 function refreshMarks(){
 data.ml=markedLists(data.M,marks);
+data.ca=types.map((_,i)=>construction(data.o,data.rank,data.gap,marks,study.auto,i));
 data.pl=data.M.map((l,i)=>{let set=new Set(data.ml[i].map(v=>v[0]));return [...data.ml[i],...l.filter(v=>!set.has(v[0]))]})
 }
 const marked=()=>data.ml[ty],list=()=>c?.[0]===1?data.pl[ty]:data.M[ty],picks=()=>tickets(c[0]===0?marked():list(),c),fresh=()=>[0,Math.min(3,marked().length),100,0,0,[]];
 function changeMode(d){let next=clamp(c[0]+d,0,ty===2?4:3);if(next===c[0])return;c[0]=next;seedConfig(c,data.rank,marks);if(!next)c[1]=Math.min(Math.max(1,c[1]),marked().length)}
+function applyAdvice(){let a=data.ca[ty];if(a.mode<0){toast('買わないほうがいいかも');return}c[0]=a.mode;c[3]=a.axis;c[4]=a.others;c[5]=[];toast('候補を設定しました')}
 function changeMark(i,next){let old=marks[i];if(next===old)return;if(next>0&&next<4){let other=marks.indexOf(next);if(other!==-1&&other!==i)marks[other]=old}marks[i]=next;refreshMarks()}
 
 function configure(i){ty=i;c=plans[i]?structuredClone(plans[i].c):fresh();if(!c[0])c[1]=Math.min(Math.max(1,c[1]),marked().length);go('config')}
@@ -103,7 +124,7 @@ function menu(){const lines=['市場構造・支持率を見る',...types.map((s
 const total=a=>a.reduce((s,v)=>s+(v?v.b.length*v.c[2]:0),0);
 function persist(a){if(!save({history:a})){toast('保存失敗：端末の空き容量を確認');return false}history=a;return true}
 function saveRace(){
-let r={d:day(meta[0]),v:meta[1],r:meta[2],o:o.slice(),p:structuredClone(plans),a:[null,null,null],rd:{v:1,id:study.id,at:study.at,auto:study.auto.slice(),marks:marks.slice()},f:null};
+let r={d:day(meta[0]),v:meta[1],r:meta[2],o:o.slice(),p:structuredClone(plans),a:[null,null,null],rd:{v:1,id:study.id,at:study.at,auto:study.auto.slice(),marks:marks.slice(),ad:data.ca.map(a=>[a.mode,a.axis,a.others])},f:null};
 if(persist([r,...history]))go('history')
 }
 function move(d,max){cur=clamp(cur+d,0,Math.max(0,max-1))}
@@ -142,7 +163,7 @@ break;
 case 'support':move(d,data.rank.length);if(b||a||start)go('menu');break;
 case 'config':
 move(d,4);if(b){go('menu',ty+1);break}
-if(cur===0&&h)changeMode(h)
+if(cur===0&&h)changeMode(h);if(cur===0&&select)applyAdvice()
 if(cur===1&&c[0]===0&&h)c[1]=clamp(c[1]+h,Math.min(1,marked().length),marked().length);
 if(cur===2&&h)c[2]=clamp(c[2]+h*100,100,10000);
 if(start||a&&cur===3){if(picks().length)go('review');else toast(c[0]===0?'印を増やすか、手動の買い方を選択':'先に馬・組み合わせを選択')}
@@ -187,7 +208,7 @@ break;
 function draw(){
 rect(0,0,320,180,bg);
 switch(page){
-case 'home':title('OJI 8BIT MARKET / PK-002  v0.2.0');t('競馬市場分析',12,54,22);row('新規分析',91,0);row('記録一覧  '+history.length+'件',119,1);t('単勝オッズ / 購入なしの研究用',12,147);foot('↑↓ 選択   A 決定');break;
+case 'home':title('OJI 8BIT MARKET / PK-002  v0.2.1');t('競馬市場分析',12,54,22);row('新規分析',91,0);row('記録一覧  '+history.length+'件',119,1);t('単勝オッズ / 購入なしの研究用',12,147);foot('↑↓ 選択   A 決定');break;
 case 'input':
 title('単勝オッズ入力   '+(idx+1)+'番 / '+o.filter(x=>x>0).length+'頭入力');
 for(let i=0;i<18;i++){let x=6+i%3*104,y=28+Math.floor(i/3)*17;rect(x,y,100,15,i===idx?ink:soft);t(digits(i+1,2)+'  '+odd(o[i]),x+5,y+12,12,i===idx?bg:ink)}
@@ -198,7 +219,8 @@ case 'marks':
 title('研究印  1人気 '+odd(study.f)+'倍 / 30倍以下 '+study.n+'頭');
 t(digits(study.id+1,2)+'/16  '+study.reason,8,37,12);
 data.rank.forEach(([i],j)=>{let x=6+j%3*104,y=42+Math.floor(j/3)*14.5;rect(x,y,100,13,cur===j?ink:soft);t(signs[marks[i]]+' '+digits(i+1,2)+'番 '+odd(o[i]),x+3,y+10.5,11,cur===j?bg:ink)});
-guide('人気順表示・2016年仮説（未検証）','Aで印変更  SELECT自動印に戻す');
+let proposal=data.ca[1],trio=data.ca[2],note=trio.mode===4?'2強候補 '+fmt(trio.axis)+'番':adviceText(proposal);
+rect(0,131,320,17,proposal.mode<0?'#d9b779':'#9cb87c');t(note,8,144,13);t('仮説',278,143,11);t('A 印変更  SELECT 自動印',8,157,11);
 foot('十字移動 A印変更 START買い方 B戻る');break;
 case 'markedit':
 let horse=data.rank[markIdx][0];title((horse+1)+'番 / 研究印を選ぶ');
@@ -224,10 +246,10 @@ row('買い方    ◀ '+modes[c[0]]+' ▶',43,0);
 row(c[0]===0?'点数       ◀ '+c[1]+'点 ▶':'馬・組み合わせを選ぶ  '+count+'点 →',67,1);
 row('1点金額  ◀ '+yen(c[2])+'円 ▶',91,2);
 row('確認する →  '+count+'点 / '+yen(count*c[2])+'円',115,3);
-if(cur===0)guide(['印の優先度から組を選ぶ','印の組を先に表示・手動選択','印の馬を自動選択・変更可','印上位1頭を軸・変更可','印上位2頭を軸・変更可'][c[0]],'←→で買い方を変更 / Aで次へ');
-else if(cur===1)guide(c[0]===0?(count?'何点にするか決める':'印が不足：Bで戻るか買い方を変更'):'Aで選択画面を開く',c[0]===0?'←→で点数を変更 / Aで次へ':count?'↓で金額へ / Aで選び直す':'点数は選んだ馬・組から自動計算');
-else if(cur===2)guide('1点あたりの研究金額を決める','←→で金額を変更 / Aで次へ');
-else guide(count?'Aで組み合わせの一覧へ':'先に馬・組み合わせを選択','モデル推定値・収益性は未検証');
+if(cur===0){let a=data.ca[ty];rect(0,131,320,17,a.mode<0?'#d9b779':'#9cb87c');t(adviceText(a),8,144,13);t('仮説',278,143,11);t(a.mode<0?'←→ 手動変更 / A 次へ':'SELECT 候補適用 / ←→ 手動変更',8,157,11)}
+else if(cur===1)guide(c[0]===0?(count?'点数を選ぶ':'印が不足しています'):'馬・組み合わせを選ぶ',c[0]===0?'←→ 変更 / A 次へ':count?'A 変更 / ↓ 金額へ':'A 選択');
+else if(cur===2)guide('1点あたりの研究金額','←→ 変更 / A 次へ');
+else guide(count?'A 買い目を確認':'先に馬・組を選択','モデル推定値・収益性は未検証');
 foot('↑↓ 選ぶ   ←→ 変更   A 次へ   B 戻る');break;
 case 'pick':
 title(types[ty]+' / '+modes[c[0]]+'   '+picks().length+'点');
