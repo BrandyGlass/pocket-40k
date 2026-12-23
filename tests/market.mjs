@@ -58,3 +58,9 @@ console.log('PASS full UI marks/auto/manual/3 types/save/reload/payout/finish/st
 boot();tap('a');for(let i=0;i<7;i++){tap('up',i%7+1);tap('a')}tap('start');page('marks');assert.equal(st().study.id,6);assert(!st().marks.some(Boolean));tap('start');page('menu');tap('down');tap('a');page('config');tap('start');page('config');assert(st().memo.includes('印'));tap('b');tap('down',3);tap('a');page('meta');tap('a',4);page('history');assert(store.history[0].p.every(x=>x===null));
 console.log('PASS hold class, zero-ticket guard and research-only save');
 boot();tap('a');frame({up:true},{up:true});for(let i=0;i<30;i++)frame({up:true});assert(st().num!==20);console.log('PASS input repeat');
+let baseRecord={d:'2026/12/01',v:5,r:1,o:[20,30,40],p:[{c:[0,1,100,0,0,[]],b:[3]},null,null],a:[null,null,null]};
+store={history:[baseRecord]};boot();tap('down');tap('a');tap('a');page('record');tap('a');page('recordview');tap('a');page('result');tap('a');assert.equal(store.history[0].a[0],0);assert(!store.history[0].rd);
+assert.equal(markStats(store.history,-1).done,0);
+let old={...baseRecord,rd:{v:1,id:4,auto:[0,1,2]},f:[1,0,2]},newer={...old,rd:{...old.rd,id:5,auto:[1,0,2]}};
+assert.equal(markStats([newer,old],-1).done,1);assert.equal(markStats([newer,old],4).done,1);assert.equal(markStats([newer,old],5).done,0);
+console.log('PASS legacy record compatibility and duplicate race handling');
