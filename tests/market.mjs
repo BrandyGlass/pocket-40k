@@ -120,3 +120,14 @@ tap('start');page('stats');tap('select');assert.equal(st().statSource,'band');ta
 console.log('PASS average data and candidate screens, opt-in marks, restore, unchanged caution, BOX seed, record and independent stats');
 boot();g.prepare([10,20,30]);tap('start');tap('down',5);tap('a',2);page('band');tap('a');page('band');assert(st().memo.includes('該当'));
 console.log('PASS empty reference band guard');
+// SELECT works from both the grid and the individual mark editor.
+store=null;boot();g.prepare(odds);page('marks');assert(!st().marks.some(Boolean));
+tap('select');page('marks');assert.deepEqual(st().marks,band.marks);assert.equal(st().markSource,'band');assert(st().memo.includes('参考印'));assert(st().data.ca.every(x=>x.mode<0));
+tap('select');assert.equal(st().markSource,'auto');assert(st().memo.includes('保留'));assert(!st().marks.some(Boolean));
+tap('right',4);tap('a');page('markedit');tap('select');page('marks');assert.equal(st().cur,4);assert.deepEqual(st().marks,band.marks);
+tap('a');tap('select');page('marks');assert(!st().marks.some(Boolean));
+boot();g.prepare([20,25,60,90,120]);let original=st().marks;tap('a');page('markedit');tap('select');page('marks');assert.deepEqual(st().marks,original);assert(st().memo.includes('自動印'));
+boot();g.prepare(Array(10).fill(40));assert(!st().study.auto.some(Boolean));assert.equal(st().study.band.ids.length,0);
+tap('a');tap('down');tap('a');assert(st().marks[0]===1);tap('select');page('marks');assert.equal(st().marks[0],1);assert(st().memo.includes('手動'));
+tap('a');tap('select');page('marks');assert.equal(st().marks[0],1);
+console.log('PASS SELECT fallback/restore in both mark screens, no-candidate feedback and manual mark preservation');
