@@ -1,11 +1,11 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';
 let code=fs.readFileSync('cartridges/oji-market.js','utf8');
-let source=code.replace('return {update,draw}', 'return {update,draw,state:()=>structuredClone({page,cur,idx,dig,num,o,data,plans,ty,c,meta,history,rec,res,amount,ad,memo,study,marks,group,finish}),model,tickets,research,markedLists,seedConfig,markStats,construction}');
+let source=code.replace('return {update,draw}', 'return {update,draw,state:()=>structuredClone({page,cur,idx,dig,num,o,data,plans,ty,c,meta,history,rec,res,amount,ad,memo,study,marks,group,finish,markSource,statSource}),model,tickets,research,markedLists,seedConfig,markStats,construction,payouts,meanBand,prepare:v=>{o=v;analyze()}}');
 const {create}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 let store=null,fail=false,k={},p={},g;
 let ctx={fillRect(){},fillText(){},measureText:s=>({width:s.length*11})};
 function boot(){g=create({ctx,keys:k,pressed:p,tone(){},load:()=>structuredClone(store),save:v=>{if(fail)return false;store=structuredClone(v);return true}})}
-boot();let {model,tickets,research,markedLists,seedConfig,markStats,construction}=g;
+boot();let {model,tickets,research,markedLists,seedConfig,markStats,construction,payouts,meanBand}=g;
 const approx=(a,b)=>assert(Math.abs(a-b)<1e-10);
 for(let n=3;n<=18;n++){
  let o=Array.from({length:n},(_,i)=>10+(i*17)%77),{h,rank,M}=model(o);
@@ -84,3 +84,39 @@ tap('up');tap('left');tap('up');tap('a'); // 12.0
 assert.deepEqual(st().o,[20,25,60,90,120]);tap('start');page('marks');assert.equal(st().data.ca[1].axis,2);tap('start');tap('down',2);tap('a');page('config');tap('select');assert.equal(st().c[0],3);assert.equal(st().c[3],2);assert.equal(st().c[4],29);tap('a',2);page('pick');tap('start');page('config');tap('a',2);page('review');tap('a');page('menu');assert.equal(st().plans[1].b.length,4);
 tap('down');tap('a');page('config');tap('select');assert.equal(st().c[0],4);assert.equal(st().c[3],3);assert.equal(st().c[4],28);tap('left');assert.equal(st().c[0],3); // manual override remains available
 console.log('PASS controller suggestion application, alternate axes and manual override');
+
+// All 16 source article rows, including the payout counts (not race counts).
+const expectedPayouts=[[796,2387,315.8,7038,1520.6,4266,3612.7,4668,8103.7,4778,14374.7,7162,86861.2,4170],[877.4,3264,337.5,9760,1763.8,6258,3980.2,6486,8524.4,6532,13533.1,9795,89814.6,6437],[1047.6,2783,357.1,8338,2001.1,5511,5363.8,5553,11564.3,5561,18902.5,8338,152645,5929],[1119.4,1830,397.6,5480,2304.4,3655,6527.5,3655,14004.8,3655,29140.1,5480,169995.2,4348],[772.8,903,277.7,2669,1450.7,1618,3824.7,1786,7882.7,1806,11970.4,2707,92119,1558],[934.7,3264,311.1,9740,1868.8,6222,4350.3,6498,8920.7,6532,14904.4,9792,99623.5,6269],[968.4,5688,337,17066,2055.8,11256,5227.2,11370,10544.1,11384,19179.8,17066,129056.4,11940],[1090,5176,363.7,15526,2172.3,10344,6198.2,10344,12393.4,10344,24939.3,15526,157973.4,11898],[1176.4,2788,388.6,8365,2411.6,5577,6834.9,5577,13904.9,5577,30799.2,8365,200041.1,6803],[1168.3,1193,418.8,3576,2499.9,2383,7874.5,2383,15511.4,2383,37696.3,3576,218099.8,3084],[925.7,2656,329.8,7970,1940.9,5235,5318.1,5315,10390.6,5317,18302,7975,107963.9,5692],[1057.9,3442,356.4,10328,2098.7,6888,5847.1,6888,11680.3,6888,23534.8,10329,145328.5,8172],[1120.3,3106,390,9323,2299.9,6213,6758,6213,13526.3,6213,29363.4,9323,177865,7741],[1209.8,2225,418.7,6658,2610,4436,8603.4,4436,16836.7,4436,39704.1,6658,242608.9,5744],[1086.8,1442,392.9,4323,2419.3,2884,7303.5,2884,14421.3,2884,30222.7,4323,193628.5,3509],[1233.7,1474,421.3,4430,2431,2952,8904,2952,17696.1,2952,44218.5,4430,277072.1,4033]];
+assert.deepEqual(payouts,expectedPayouts);
+for(let i=0;i<16;i++){
+ let [f,n]=groups[i],o=Array.from({length:18},(_,j)=>j<n?Math.min(300,f+j*13):300+j*12);
+ let s=research(o,model(o).rank);
+ assert.equal(s.band.avg,expectedPayouts[i][0]);
+ assert(s.band.ids.every(j=>o[j]>=s.band.lo&&o[j]<=s.band.hi));
+ assert(s.band.marks.filter(Boolean).length<=5);
+}
+const odds=[48,50,65,76,83,85,98,112,139,174,387,483,499,561,928,1766];
+const band=meanBand(odds,15);
+assert.deepEqual([band.lo,band.hi,band.ids.length],[83,185,6]);
+assert.deepEqual(band.ids.slice(0,5),[7,8,6,9,5]);
+assert.deepEqual(meanBand([0,82,83,185,186],15).ids.sort(),[2,3]);
+assert.equal(meanBand([10,20,30,0],15).ids.length,0);
+console.log('PASS all 16 payout/count rows and reference band boundaries, no forced fill');
+store=null;boot();g.prepare(odds);g.draw();page('marks');
+assert.equal(st().study.id,15);assert(!st().marks.some(Boolean));tap('start');tap('down',5);tap('a');page('past');
+tap('a');page('band');tap('b');page('past');tap('b');page('menu');assert.equal(st().cur,5);assert(!st().marks.some(Boolean));
+tap('a');tap('a');tap('a');page('marks');assert.equal(st().markSource,'band');
+assert.deepEqual(st().marks,band.marks);assert(st().data.ca.every(x=>x.mode<0));
+tap('select');assert.equal(st().markSource,'auto');assert(!st().marks.some(Boolean));
+tap('start');tap('down',5);tap('a',3);page('marks');tap('start');tap('down',2);tap('a');
+tap('right',2);assert.equal(st().c[0],2);assert.equal(st().c[4],band.marks.reduce((s,v,i)=>s|(v?1<<i:0),0));
+tap('a',2);page('pick');tap('start');tap('a',2);page('review');tap('a');page('menu');assert.equal(st().plans[1].b.length,10);
+tap('down',2);tap('a');tap('a',4);page('history');assert.deepEqual(store.history[0].rd.band,band.marks);
+assert.equal(store.history[0].rd.src,'band');assert(!store.history[0].rd.auto.some(Boolean));
+let h=structuredClone(store.history);h[0].f=[7,8,6];assert.deepEqual(markStats(h,-1,'band'),{done:1,num:1,hit:1,base:0,cover:1,cn:1});
+assert.deepEqual(markStats(h,-1),{done:1,num:0,hit:0,base:0,cover:0,cn:0});
+assert.equal(markStats([{...h[0],rd:{...h[0].rd,band:undefined}}],-1,'band').done,0);
+tap('start');page('stats');tap('select');assert.equal(st().statSource,'band');tap('right',16);assert.equal(st().group,15);
+console.log('PASS average data and candidate screens, opt-in marks, restore, unchanged caution, BOX seed, record and independent stats');
+boot();g.prepare([10,20,30]);tap('start');tap('down',5);tap('a',2);page('band');tap('a');page('band');assert(st().memo.includes('該当'));
+console.log('PASS empty reference band guard');
