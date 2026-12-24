@@ -145,6 +145,13 @@ data.pl=data.M.map((l,i)=>{let set=new Set(data.ml[i].map(v=>v[0]));return [...d
 const marked=()=>data.ml[ty],list=()=>c?.[0]===1?data.pl[ty]:data.M[ty],picks=()=>tickets(c[0]===0?marked():list(),c),fresh=()=>[0,Math.min(3,marked().length),100,0,0,[]];
 function changeMode(d){let next=clamp(c[0]+d,0,ty===2?4:3);if(next===c[0])return;c[0]=next;seedConfig(c,data.rank,marks);if(!next)c[1]=Math.min(Math.max(1,c[1]),marked().length)}
 function applyAdvice(){let a=data.ca[ty];if(a.mode<0){toast('買わないほうがいいかも');return}c[0]=a.mode;c[3]=a.axis;c[4]=a.others;c[5]=[];toast('候補を設定しました')}
+function selectHint(){return markSource==='band'?(study.auto.some(Boolean)?'研究印に戻す':'印なしに戻す'):study.auto.some(Boolean)?'自動印に戻す':study.band.ids.length?'参考印（仮説）':'候補なし'}
+function selectMarks(i){
+let band=markSource!=='band'&&!study.auto.some(Boolean);
+if(band&&!study.band.ids.length){go('marks',i);toast('自動・参考印なし / Aで手動');return}
+marks=(band?study.band.marks:study.auto).slice();markSource=band?'band':'auto';refreshMarks();go('marks',i);
+toast(plans.some(Boolean)?'確定済み買い目は維持':band?'参考印を設定（仮説）':marks.some(Boolean)?'自動印を設定しました':'研究印なし（保留）')
+}
 function changeMark(i,next){let old=marks[i];if(next===old)return;if(next>0&&next<4){let other=marks.indexOf(next);if(other!==-1&&other!==i)marks[other]=old}marks[i]=next;refreshMarks()}
 
 function configure(i){ty=i;c=plans[i]?structuredClone(plans[i].c):fresh();if(!c[0])c[1]=Math.min(Math.max(1,c[1]),marked().length);go('config')}
@@ -177,12 +184,12 @@ if(start)analyze();break;
 case 'marks':
 move(d*3+h,data.rank.length);
 if(a){markIdx=cur;choice=marks[data.rank[cur][0]];go('markedit',choice);break}
-if(select){marks=study.auto.slice();markSource='auto';refreshMarks()}
+if(select){selectMarks(cur);break}
 if(b){go('input');enter(Math.min(o.length,18)-1)}else if(start)go('menu');
 break;
 case 'markedit':
 move(d+h,5);choice=cur;
-if(b)go('marks',markIdx);else if(a){changeMark(data.rank[markIdx][0],choice);go('marks',markIdx)}break;
+if(select)selectMarks(markIdx);else if(b)go('marks',markIdx);else if(a){changeMark(data.rank[markIdx][0],choice);go('marks',markIdx)}break;
 case 'menu':
 move(d,6);if(b){go('marks');break}
 if(select&&cur>=1&&cur<=3)plans[cur-1]=null;
@@ -243,7 +250,7 @@ break;
 function draw(){
 rect(0,0,320,180,bg);
 switch(page){
-case 'home':title('OJI 8BIT MARKET / PK-002  v0.3.0');t('競馬市場分析',12,54,22);row('新規分析',91,0);row('記録一覧  '+history.length+'件',119,1);t('単勝オッズ / 購入なしの研究用',12,147);foot('↑↓ 選択   A 決定');break;
+case 'home':title('OJI 8BIT MARKET / PK-002  v0.3.1');t('競馬市場分析',12,54,22);row('新規分析',91,0);row('記録一覧  '+history.length+'件',119,1);t('単勝オッズ / 購入なしの研究用',12,147);foot('↑↓ 選択   A 決定');break;
 case 'input':
 title('単勝オッズ入力   '+(idx+1)+'番 / '+o.filter(x=>x>0).length+'頭入力');
 for(let i=0;i<18;i++){let x=6+i%3*104,y=28+Math.floor(i/3)*17;rect(x,y,100,15,i===idx?ink:soft);t(digits(i+1,2)+'  '+odd(o[i]),x+5,y+12,12,i===idx?bg:ink)}
@@ -255,12 +262,12 @@ title((markSource==='band'?'参考印':'研究印')+'  1人気 '+odd(study.f)+'�
 t(digits(study.id+1,2)+'/16  '+(markSource==='band'?'平均帯（仮説）':study.reason),8,37,12);
 data.rank.forEach(([i],j)=>{let x=6+j%3*104,y=42+Math.floor(j/3)*14.5;rect(x,y,100,13,cur===j?ink:soft);t(signs[marks[i]]+' '+digits(i+1,2)+'番 '+odd(o[i]),x+3,y+10.5,11,cur===j?bg:ink)});
 let proposal=data.ca[1],trio=data.ca[2],note=trio.mode===4?'2強候補 '+fmt(trio.axis)+'番':adviceText(proposal);
-rect(0,131,320,17,proposal.mode<0?'#d9b779':'#9cb87c');t(note,8,144,13);t('仮説',278,143,11);t('SELECT 自動印 / START 分析メニュー',8,157,11);
+rect(0,131,320,17,proposal.mode<0?'#d9b779':'#9cb87c');t(note,8,144,13);t('仮説',278,143,11);t('SELECT '+selectHint()+' / START 買い方',8,157,11);
 foot('十字移動 A印変更 START買い方 B戻る');break;
 case 'markedit':
 let horse=data.rank[markIdx][0];title((horse+1)+'番 / 研究印を選ぶ');
 ['－  印なし','◎  中心候補','○  対抗候補','▲  第3候補','△  相手候補'].forEach((v,i)=>row(v,40+i*21,i));
-guide('◎○▲は各1頭・同じ印は入れ替え','Aで確定 / Bで変更せず戻る');foot('↑↓ 選ぶ　 A 確定　 B 戻る');break;
+guide('◎○▲は各1頭・同じ印は入れ替え','SELECT '+selectHint());foot('↑↓ 選ぶ　 A 確定　 B 戻る');break;
 case 'menu':
 title('分析完了  '+data.h.length+'頭 / 合計 '+yen(total(plans))+'円');
 menu().forEach((s,i)=>row(s,39+i*17,i));
