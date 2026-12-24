@@ -121,7 +121,7 @@ if(mode>=3&&cnt(axis)!==mode-2)return [];
 return list.filter(([m])=>(m&axis)===axis&&(m&~(axis|others))===0)
 }
 export function create({ctx:g,keys:k,pressed:p,save,load,tone}){
-let page='home',cur=0,idx=0,dig=3,num=10,dirty=false,o=[],data=null,plans=[null,null,null],ty=0,c,sel=0,offset=0,memo='',timer=0,hold='',left=0,meta=[0,5,1],history=load()?.history||[],rec=0,res=0,amount=0,ad=3,filter=0,marks=[],study=null,group=-1,finish=[],markIdx=0,choice=0,markSource='auto',statSource='auto';
+let page='home',cur=0,idx=0,dig=3,num=10,dirty=false,o=[],data=null,plans=[null,null,null],ty=0,c,offset=0,memo='',timer=0,hold='',left=0,meta=[0,5,1],history=load()?.history||[],rec=0,res=0,amount=0,ad=3,filter=0,marks=[],study=null,group=-1,finish=[],markIdx=0,markSource='auto',statSource='auto';
 const bg='#d1e0a5',ink='#283c2c',soft='#bacb91';
 function t(s,x,y,size=12,color=ink){g.fillStyle=color;g.font=size+'px sans-serif';g.fillText(String(s),x,y)}
 function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -135,7 +135,7 @@ function go(s,i=0){page=s;cur=i;offset=0;memo='';tone(660,.025)}
 function enter(i){idx=clamp(i,0,17);num=o[idx]||10;dig=3;dirty=false}
 function change(v,d,n,step){let a=digits(v,n).split('');a[d]=(Number(a[d])+step+10)%10;return +a.join('')}
 function commit(){if(num<10){toast('1.0以上 / 取消はSELECT');return false}o[idx]=num;dirty=false;return true}
-function analyze(){if(dirty&&!commit())return;let a=Array.from({length:o.length},(_,i)=>o[i]);if(a.includes(undefined)||a.filter(v=>v>0).length<3){toast('3頭以上・途中の未入力を確認');return}if(!data||String(data.o)!==String(a)){data=model(a);data.o=a;study=research(a,data.rank);study.at=new Date().toISOString();marks=study.auto.slice();markSource='auto';refreshMarks();plans=[null,null,null]}go('marks')}
+function analyze(){if(dirty&&!commit())return;let a=Array.from({length:o.length},(_,i)=>o[i]);if(a.includes(undefined)||a.filter(v=>v>0).length<3){toast('3頭以上・途中の未入力を確認');return}if(!data||String(data.o)!==String(a)){data=model(a);data.o=a;study=research(a,data.rank);study.at=new Date().toISOString();setMarks(false);plans=[null,null,null]}go('marks')}
 if(!Array.isArray(history))history=[];
 function refreshMarks(){
 data.ml=markedLists(data.M,marks);
@@ -145,11 +145,20 @@ data.pl=data.M.map((l,i)=>{let set=new Set(data.ml[i].map(v=>v[0]));return [...d
 const marked=()=>data.ml[ty],list=()=>c?.[0]===1?data.pl[ty]:data.M[ty],picks=()=>tickets(c[0]===0?marked():list(),c),fresh=()=>[0,Math.min(3,marked().length),100,0,0,[]];
 function changeMode(d){let next=clamp(c[0]+d,0,ty===2?4:3);if(next===c[0])return;c[0]=next;seedConfig(c,data.rank,marks);if(!next)c[1]=Math.min(Math.max(1,c[1]),marked().length)}
 function applyAdvice(){let a=data.ca[ty];if(a.mode<0){toast('買わないほうがいいかも');return}c[0]=a.mode;c[3]=a.axis;c[4]=a.others;c[5]=[];toast('候補を設定しました')}
-function selectHint(){return markSource==='band'?(study.auto.some(Boolean)?'研究印に戻す':'印なしに戻す'):study.auto.some(Boolean)?'自動印に戻す':study.band.ids.length?'参考印（仮説）':'候補なし'}
+function setMarks(band){
+ marks=(band?study.band.marks:study.auto).slice();
+ markSource=band?'band':'auto';
+ refreshMarks()
+}
+function selectAction(){
+ if(markSource==='band')return [false,study.auto.some(Boolean)?'研究印に戻す':'印なしに戻す'];
+ if(study.auto.some(Boolean))return [false,'自動印に戻す'];
+ return study.band.ids.length?[true,'参考印（仮説）']:[null,'候補なし']
+}
 function selectMarks(i){
-let band=markSource!=='band'&&!study.auto.some(Boolean);
-if(band&&!study.band.ids.length){go('marks',i);toast('自動・参考印なし / Aで手動');return}
-marks=(band?study.band.marks:study.auto).slice();markSource=band?'band':'auto';refreshMarks();go('marks',i);
+ let [band]=selectAction();
+ if(band===null){go('marks',i);toast('自動・参考印なし / Aで手動');return}
+ setMarks(band);go('marks',i);
 toast(plans.some(Boolean)?'確定済み買い目は維持':band?'参考印を設定（仮説）':marks.some(Boolean)?'自動印を設定しました':'研究印なし（保留）')
 }
 function changeMark(i,next){let old=marks[i];if(next===old)return;if(next>0&&next<4){let other=marks.indexOf(next);if(other!==-1&&other!==i)marks[other]=old}marks[i]=next;refreshMarks()}
@@ -183,13 +192,13 @@ else if(a&&commit()){if(idx<17)enter(idx+1)}
 if(start)analyze();break;
 case 'marks':
 move(d*3+h,data.rank.length);
-if(a){markIdx=cur;choice=marks[data.rank[cur][0]];go('markedit',choice);break}
+if(a){markIdx=cur;go('markedit',marks[data.rank[cur][0]]);break}
 if(select){selectMarks(cur);break}
 if(b){go('input');enter(Math.min(o.length,18)-1)}else if(start)go('menu');
 break;
 case 'markedit':
-move(d+h,5);choice=cur;
-if(select)selectMarks(markIdx);else if(b)go('marks',markIdx);else if(a){changeMark(data.rank[markIdx][0],choice);go('marks',markIdx)}break;
+move(d+h,5);
+if(select)selectMarks(markIdx);else if(b)go('marks',markIdx);else if(a){changeMark(data.rank[markIdx][0],cur);go('marks',markIdx)}break;
 case 'menu':
 move(d,6);if(b){go('marks');break}
 if(select&&cur>=1&&cur<=3)plans[cur-1]=null;
@@ -201,7 +210,7 @@ if(b)go('menu',5);else if(a||select)go('band');break;
 case 'band':
 if(b)go('past');
 else if(a){if(!study.band.ids.length){toast('該当する馬がいません');break}
-marks=study.band.marks.slice();markSource='band';refreshMarks();go('marks');if(plans.some(Boolean))toast('確定済みの買い目は維持します')}
+setMarks(true);go('marks');if(plans.some(Boolean))toast('確定済みの買い目は維持します')}
 break;
 case 'config':
 move(d,4);if(b){go('menu',ty+1);break}
@@ -262,12 +271,12 @@ title((markSource==='band'?'参考印':'研究印')+'  1人気 '+odd(study.f)+'�
 t(digits(study.id+1,2)+'/16  '+(markSource==='band'?'平均帯（仮説）':study.reason),8,37,12);
 data.rank.forEach(([i],j)=>{let x=6+j%3*104,y=42+Math.floor(j/3)*14.5;rect(x,y,100,13,cur===j?ink:soft);t(signs[marks[i]]+' '+digits(i+1,2)+'番 '+odd(o[i]),x+3,y+10.5,11,cur===j?bg:ink)});
 let proposal=data.ca[1],trio=data.ca[2],note=trio.mode===4?'2強候補 '+fmt(trio.axis)+'番':adviceText(proposal);
-rect(0,131,320,17,proposal.mode<0?'#d9b779':'#9cb87c');t(note,8,144,13);t('仮説',278,143,11);t('SELECT '+selectHint()+' / START 買い方',8,157,11);
+rect(0,131,320,17,proposal.mode<0?'#d9b779':'#9cb87c');t(note,8,144,13);t('仮説',278,143,11);t('SELECT '+selectAction()[1]+' / START 買い方',8,157,11);
 foot('十字移動 A印変更 START買い方 B戻る');break;
 case 'markedit':
 let horse=data.rank[markIdx][0];title((horse+1)+'番 / 研究印を選ぶ');
 ['－  印なし','◎  中心候補','○  対抗候補','▲  第3候補','△  相手候補'].forEach((v,i)=>row(v,40+i*21,i));
-guide('◎○▲は各1頭・同じ印は入れ替え','SELECT '+selectHint());foot('↑↓ 選ぶ　 A 確定　 B 戻る');break;
+guide('◎○▲は各1頭・同じ印は入れ替え','SELECT '+selectAction()[1]);foot('↑↓ 選ぶ　 A 確定　 B 戻る');break;
 case 'menu':
 title('分析完了  '+data.h.length+'頭 / 合計 '+yen(total(plans))+'円');
 menu().forEach((s,i)=>row(s,39+i*17,i));
